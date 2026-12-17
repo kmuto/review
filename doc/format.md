@@ -967,30 +967,42 @@ Usage:
 
 ## Words file
 
-By creating a word file with key / value pair, `@<w>{key}` or `@<wb>{key}` will be expanded the key to the corresponding value. `@<wb>` means bold style.
+Use `@<w>{key}` in the manuscript to insert the value defined in a word file. Use `@<wb>{key}` to make the entire expanded value bold.
 
-This word file is a CSV file with extension .csv. This first columns is the key, the second row is the value.
+A word file is a CSV file with the extension `.csv`. The first column contains the key and the second contains the value.
 
 ```
 "LGPL","Lesser General Public License"
 "i18n","""i""nternationalizatio""n"""
 ```
 
-Specify the word file path in `words_file` parameter of `config.yml`. You can specify multiple word files as `word_file: ["common.csv", "mybook.csv"]`.
+Set `words_file: words.csv` in `config.yml`. To use multiple files, specify `words_file: ["common.csv", "mybook.csv"]`. If the same key appears in both files, the value in the later file takes precedence.
 
-Usage:
+For example, write the following in the manuscript.
 
 ```review
 @<w>{LGPL}, @<wb>{i18n}
 ```
 
-(In HTML:)
+The TOP builder produces the following output.
 
 ```
 Lesser General Public License, ★"i"nternationalizatio"n"☆
 ```
 
-Values are escaped by the builder. It is not possible to include inline commands in the value.
+Use `@<w>{key}` in a value to refer to another word. Re:VIEW reads all word files before following references from the manuscript, so a definition can refer to a word defined later in the file or in another file.
+
+```csv
+title,Introduction to @<w>{product}
+product,Re:VIEW
+edition,"@<w>{title}, 2nd Edition"
+```
+
+With these definitions, `@<wb>{edition}` in the manuscript produces **Introduction to Re:VIEW, 2nd Edition**.
+
+Within a word file, Re:VIEW expands only `@<w>{key}`. It treats other inline commands, including `@<wb>`, as literal text. The builder escapes the expanded value once.
+
+If a key is undefined, Re:VIEW issues a warning and inserts `[missing word: key]`. A circular reference causes a compilation error that shows the reference path, such as `circular word reference: A -> B -> C -> A`.
 
 ## Comments
 

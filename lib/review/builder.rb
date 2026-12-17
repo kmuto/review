@@ -508,18 +508,44 @@ module ReVIEW
     end
 
     def inline_w(s)
-      translated = @dictionary[s]
-      if translated
-        escape(translated)
-      else
-        warn "word not bound: #{s}", location: @location
-        escape("[missing word: #{s}]")
-      end
+      escape(expand_word(s))
     end
 
     def inline_wb(s)
-      inline_b(@dictionary[s] || "[missing word: #{s}]")
+      inline_b(expand_word(s))
     end
+
+    def missing_word(key)
+      warn "word not bound: #{key}", location: @location
+      "[missing word: #{key}]"
+    end
+    private :missing_word
+
+    def expand_word(key)
+      word = @dictionary[key]
+      return word if word && !word.include?('@<w>{')
+
+      expanded = +''
+      # Each active key stores its parent and the text to resume after the reference.
+      stack = { key => nil }
+      until stack.empty?
+        if word && (match = /@<w>\{((?:[^}\\]|\\.)*)\}/.match(word))
+          ref = match[1].gsub(/\\([}\\])/, '\1')
+          if stack.key?(ref)
+            app_error "circular word reference: #{(stack.keys << ref).join(' -> ')}"
+          end
+          expanded << match.pre_match
+          stack[ref] = [key, match.post_match]
+          key = ref
+          word = @dictionary[key]
+        else
+          expanded << (word || missing_word(key))
+          key, word = stack.delete(key)
+        end
+      end
+      expanded
+    end
+    private :expand_word
 
     def raw(str)
       if matched = str.match(/\|(.*?)\|(.*)/)

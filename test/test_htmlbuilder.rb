@@ -2965,6 +2965,74 @@ EOB
     end
   end
 
+  def test_inline_w_nested
+    Dir.mktmpdir do |dir|
+      @book.config['words_file'] = File.join(dir, 'words.csv')
+      File.write(@book.config['words_file'], <<~CSV)
+        pair,@<w>{title}と@<w>{title}
+        title,@<w>{name}入門
+        name,A&B
+        literal,@<wb>{name}
+      CSV
+      actual = compile_block('@<w>{pair} @<wb>{pair} @<w>{literal}')
+      assert_equal "<p>A&amp;B入門とA&amp;B入門 <b>A&amp;B入門とA&amp;B入門</b> @&lt;wb&gt;{name}</p>\n", actual
+    end
+  end
+
+  def test_inline_w_nested_override
+    Dir.mktmpdir do |dir|
+      common = File.join(dir, 'common.csv')
+      words = File.join(dir, 'words.csv')
+      File.write(common, "name,old\ntitle,@<w>{name}入門\n")
+      File.write(words, "name,new\n")
+      @book.config['words_file'] = [common, words]
+      assert_equal "<p>new入門</p>\n", compile_block('@<w>{title}')
+    end
+  end
+
+  def test_inline_w_nested_missing
+    Dir.mktmpdir do |dir|
+      @book.config['words_file'] = File.join(dir, 'words.csv')
+      File.write(@book.config['words_file'], "title,@<w>{name}入門\n")
+      actual = compile_block('@<wb>{title} @<wb>{other}')
+      assert_equal "<p><b>[missing word: name]入門</b> <b>[missing word: other]</b></p>\n", actual
+      assert_match(/WARN --: :1: word not bound: name/, @log_io.string)
+      assert_match(/WARN --: :1: word not bound: other/, @log_io.string)
+    end
+  end
+
+  def test_inline_w_missing_key_is_literal
+    assert_equal "<p>[missing word: @&lt;w&gt;{name}]</p>\n", compile_block('@<w>|@<w>{name}|')
+  end
+
+  def test_inline_w_circular_reference
+    Dir.mktmpdir do |dir|
+      @book.config['words_file'] = File.join(dir, 'words.csv')
+      File.write(@book.config['words_file'], <<~CSV)
+        A,@<w>{B}
+        B,@<w>{C}
+        C,@<w>{A}
+        D,@<w>{D}
+        E,ok
+      CSV
+      assert_equal "<p>ok</p>\n", compile_block('@<w>{E}')
+      assert_raises(ReVIEW::ApplicationError) { compile_block('@<w>{A} @<wb>{D}') }
+      assert_match(/circular word reference: A -> B -> C -> A/, @log_io.string)
+      assert_match(/circular word reference: D -> D/, @log_io.string)
+    end
+  end
+
+  def test_inline_w_deep_reference
+    Dir.mktmpdir do |dir|
+      @book.config['words_file'] = File.join(dir, 'words.csv')
+      File.open(@book.config['words_file'], 'w') do |file|
+        5000.times { |i| file.puts "#{i},@<w>{#{i + 1}}" }
+        file.puts '5000,end'
+      end
+      assert_equal "<p>end</p>\n", compile_block('@<w>{0}')
+    end
+  end
+
   def test_inline_unknown
     assert_raises(ReVIEW::ApplicationError) { compile_block("@<img>{n}\n") }
     assert_match(/unknown image: n/, @log_io.string)
