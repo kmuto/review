@@ -2499,6 +2499,17 @@ EOS
     end
   end
 
+  def test_inline_wb_nested
+    Dir.mktmpdir do |dir|
+      @book.config['words_file'] = File.join(dir, 'words.csv')
+      File.write(@book.config['words_file'], <<~'CSV')
+        title,@<w>{term{en\}}入門
+        term{en},R&D
+      CSV
+      assert_equal "\n\\reviewbold{R\\&D入門}\n", compile_block('@<wb>{title}')
+    end
+  end
+
   def test_inline_unknown
     assert_raises(ReVIEW::ApplicationError) { compile_block("@<img>{n}\n") }
     assert_match(/unknown image: n/, @log_io.string)

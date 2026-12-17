@@ -990,7 +990,7 @@ Usage:
 Lesser General Public License, ★"i"nternationalizatio"n"☆
 ```
 
-Values are escaped by the builder. It is not possible to include inline commands in the value.
+Use `@<w>{key}` in a value to refer to another word. Other inline commands remain literal. Circular references cause a compilation error. The builder escapes the expanded value.
 
 ## Comments
 
