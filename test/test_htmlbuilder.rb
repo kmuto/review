@@ -3001,6 +3001,15 @@ EOB
     end
   end
 
+  def test_inline_w_nested_repeated_missing
+    Dir.mktmpdir do |dir|
+      @book.config['words_file'] = File.join(dir, 'words.csv')
+      File.write(@book.config['words_file'], "title,@<w>{name}\npair,@<w>{title}@<w>{title}\n")
+      assert_equal "<p>[missing word: name][missing word: name]</p>\n", compile_block('@<w>{pair}')
+      assert_equal 2, @log_io.string.scan(/word not bound: name/).size
+    end
+  end
+
   def test_inline_w_missing_key_is_literal
     assert_equal "<p>[missing word: @&lt;w&gt;{name}]</p>\n", compile_block('@<w>|@<w>{name}|')
   end
@@ -3031,6 +3040,19 @@ EOB
       end
       assert_equal "<p>end</p>\n", compile_block('@<w>{0}')
     end
+  end
+
+  def test_inline_w_shared_empty_references
+    lookups = 0
+    dictionary = Hash.new do |_hash, key|
+      lookups += 1
+      raise 'too many dictionary lookups' if lookups > 62
+
+      key == '0' ? '' : "@<w>{#{key.to_i - 1}}@<w>{#{key.to_i - 1}}"
+    end
+    @builder.instance_variable_set(:@dictionary, dictionary)
+    2.times { assert_equal '', @builder.__send__(:expand_word, '30') }
+    assert_equal 62, lookups
   end
 
   def test_inline_unknown

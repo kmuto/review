@@ -526,7 +526,9 @@ module ReVIEW
       return word if word && !word.include?('@<w>{')
 
       expanded = +''
-      # Each active key stores its parent and the text to resume after the reference.
+      warnings = []
+      completed = {}
+      # Each active key stores its parent's state to resume after the reference.
       stack = { key => nil }
       until stack.empty?
         if word && (match = /@<w>\{((?:[^}\\]|\\.)*)\}/.match(word))
@@ -535,12 +537,34 @@ module ReVIEW
             app_error "circular word reference: #{(stack.keys << ref).join(' -> ')}"
           end
           expanded << match.pre_match
-          stack[ref] = [key, match.post_match]
-          key = ref
-          word = @dictionary[key]
+          if completed.key?(ref)
+            value, ref_warnings = completed[ref]
+            expanded << value
+            ref_warnings.flatten.each { |missing| missing_word(missing) }
+            warnings << ref_warnings unless ref_warnings.empty?
+            word = match.post_match
+          else
+            stack[ref] = [key, match.post_match, expanded, warnings]
+            key = ref
+            word = @dictionary[key]
+            expanded = +''
+            warnings = []
+          end
         else
-          expanded << (word || missing_word(key))
-          key, word = stack.delete(key)
+          if word
+            expanded << word
+          else
+            expanded << missing_word(key)
+            warnings << key
+          end
+          completed[key] = [expanded, warnings]
+          key, word, parent_expanded, parent_warnings = stack.delete(key)
+          if parent_expanded
+            parent_expanded << expanded
+            parent_warnings << warnings unless warnings.empty?
+            expanded = parent_expanded
+            warnings = parent_warnings
+          end
         end
       end
       expanded
