@@ -3006,7 +3006,7 @@ EOB
       @book.config['words_file'] = File.join(dir, 'words.csv')
       File.write(@book.config['words_file'], "title,@<w>{name}\npair,@<w>{title}@<w>{title}\n")
       assert_equal "<p>[missing word: name][missing word: name]</p>\n", compile_block('@<w>{pair}')
-      assert_equal 2, @log_io.string.scan(/word not bound: name/).size
+      assert_equal 2, @log_io.string.scan('word not bound: name').size
     end
   end
 
