@@ -508,18 +508,68 @@ module ReVIEW
     end
 
     def inline_w(s)
-      translated = @dictionary[s]
-      if translated
-        escape(translated)
-      else
-        warn "word not bound: #{s}", location: @location
-        escape("[missing word: #{s}]")
-      end
+      escape(expand_word(s))
     end
 
     def inline_wb(s)
-      inline_b(@dictionary[s] || "[missing word: #{s}]")
+      inline_b(expand_word(s))
     end
+
+    def missing_word(key)
+      warn "word not bound: #{key}", location: @location
+      "[missing word: #{key}]"
+    end
+    private :missing_word
+
+    def expand_word(key)
+      word = @dictionary[key]
+      return word if word && !word.include?('@<w>{')
+
+      expanded = +''
+      warnings = []
+      completed = {}
+      # Each active key stores its parent's state to resume after the reference.
+      stack = { key => nil }
+      until stack.empty?
+        if word && (match = /@<w>\{((?:[^}\\]|\\.)*)\}/.match(word))
+          ref = match[1].gsub(/\\([}\\])/, '\1')
+          if stack.key?(ref)
+            app_error "circular word reference: #{(stack.keys << ref).join(' -> ')}"
+          end
+          expanded << match.pre_match
+          if completed.key?(ref)
+            value, ref_warnings = completed[ref]
+            expanded << value
+            ref_warnings.flatten.each { |missing| missing_word(missing) }
+            warnings << ref_warnings unless ref_warnings.empty?
+            word = match.post_match
+          else
+            stack[ref] = [key, match.post_match, expanded, warnings]
+            key = ref
+            word = @dictionary[key]
+            expanded = +''
+            warnings = []
+          end
+        else
+          if word
+            expanded << word
+          else
+            expanded << missing_word(key)
+            warnings << key
+          end
+          completed[key] = [expanded, warnings]
+          key, word, parent_expanded, parent_warnings = stack.delete(key)
+          if parent_expanded
+            parent_expanded << expanded
+            parent_warnings << warnings unless warnings.empty?
+            expanded = parent_expanded
+            warnings = parent_warnings
+          end
+        end
+      end
+      expanded
+    end
+    private :expand_word
 
     def raw(str)
       if matched = str.match(/\|(.*?)\|(.*)/)
