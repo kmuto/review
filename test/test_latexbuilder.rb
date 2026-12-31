@@ -55,6 +55,19 @@ EOS
     actual = compile_block("={test} this is test.\n")
     expected = <<-EOS
 \\chapter*{this is test.}
+\\ifdefined\\phantomsection\\phantomsection\\fi
+\\addcontentsline{toc}{chapter}{this is test.}
+\\label{chap:chap1}
+EOS
+    assert_equal expected, actual
+  end
+
+  def test_headline_level1_without_chapter_number
+    @chapter.number = nil
+    actual = compile_block("={test} this is test.\n")
+    expected = <<-EOS
+\\chapter*{this is test.}
+\\ifdefined\\phantomsection\\phantomsection\\fi
 \\addcontentsline{toc}{chapter}{this is test.}
 \\label{chap:chap1}
 EOS
@@ -1839,6 +1852,7 @@ EOS
     expected = <<-EOS
 
 \\begin{reviewcolumn}[prev column\\hypertarget{column:chap1:1}{}]
+\\ifdefined\\phantomsection\\phantomsection\\fi
 \\addcontentsline{toc}{subsection}{prev column}
 
 inside prev column
@@ -1846,6 +1860,7 @@ inside prev column
 \\end{reviewcolumn}
 
 \\begin{reviewcolumn}[test\\hypertarget{column:chap1:2}{}]
+\\ifdefined\\phantomsection\\phantomsection\\fi
 \\addcontentsline{toc}{subsection}{test}
 
 inside column
