@@ -12,11 +12,7 @@ module ReVIEW
 
       return if !File.exist?(hook) || !FileTest.executable?(hook)
 
-      if ENV['REVIEW_SAFE_MODE'].to_i & 1 > 0
-        warn 'hook configuration is prohibited in safe mode. ignored.'
-      else
-        system(hook, *params)
-      end
+      system(hook, *params)
     end
   end
 end

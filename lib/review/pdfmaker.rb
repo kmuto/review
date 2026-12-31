@@ -203,32 +203,20 @@ module ReVIEW
         call_hook('hook_beforetexcompile', Dir.pwd, @basedir, base_dir: @basedir)
 
         ## do compile
-        if ENV['REVIEW_SAFE_MODE'].to_i & 4 > 0
-          warn 'command configuration is prohibited in safe mode. ignored.'
-          texcommand = ReVIEW::Configure.values['texcommand']
-          dvicommand = ReVIEW::Configure.values['dvicommand']
-          dvioptions = ReVIEW::Configure.values['dvioptions'].shellsplit
-          texoptions = ReVIEW::Configure.values['texoptions'].shellsplit
-          makeindex_command = ReVIEW::Configure.values['pdfmaker']['makeindex_command']
-          makeindex_options = ReVIEW::Configure.values['pdfmaker']['makeindex_options'].shellsplit
-          makeindex_sty = ReVIEW::Configure.values['pdfmaker']['makeindex_sty']
-          makeindex_dic = ReVIEW::Configure.values['pdfmaker']['makeindex_dic']
-        else
-          unless @config['texcommand'].present?
-            error! "texcommand isn't defined."
-          end
-          texcommand = @config['texcommand']
-          dvicommand = @config['dvicommand']
-          @config['dvioptions'] = '' unless @config['dvioptions']
-          dvioptions = @config['dvioptions'].shellsplit
-          @config['texoptions'] = '' unless @config['texoptions']
-          texoptions = @config['texoptions'].shellsplit
-          makeindex_command = @config['pdfmaker']['makeindex_command']
-          @config['pdfmaker']['makeindex_options'] = '' unless @config['pdfmaker']['makeindex_options']
-          makeindex_options = @config['pdfmaker']['makeindex_options'].shellsplit
-          makeindex_sty = @config['pdfmaker']['makeindex_sty']
-          makeindex_dic = @config['pdfmaker']['makeindex_dic']
+        unless @config['texcommand'].present?
+          error! "texcommand isn't defined."
         end
+        texcommand = @config['texcommand']
+        dvicommand = @config['dvicommand']
+        @config['dvioptions'] = '' unless @config['dvioptions']
+        dvioptions = @config['dvioptions'].shellsplit
+        @config['texoptions'] = '' unless @config['texoptions']
+        texoptions = @config['texoptions'].shellsplit
+        makeindex_command = @config['pdfmaker']['makeindex_command']
+        @config['pdfmaker']['makeindex_options'] = '' unless @config['pdfmaker']['makeindex_options']
+        makeindex_options = @config['pdfmaker']['makeindex_options'].shellsplit
+        makeindex_sty = @config['pdfmaker']['makeindex_sty']
+        makeindex_dic = @config['pdfmaker']['makeindex_dic']
 
         if makeindex_sty.present?
           makeindex_sty = File.absolute_path(makeindex_sty, @basedir)

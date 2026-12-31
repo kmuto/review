@@ -49,11 +49,7 @@ module ReVIEW
 
       def update_rubyenv
         if File.file?(File.join(@basedir, 'review-ext.rb'))
-          if ENV['REVIEW_SAFE_MODE'].to_i & 2 > 0
-            @logger.warn 'review-ext.rb is prohibited in safe mode. ignored.'
-          else
-            Kernel.load(File.expand_path(File.join(@basedir, 'review-ext.rb')))
-          end
+          Kernel.load(File.expand_path(File.join(@basedir, 'review-ext.rb')))
         end
       end
 
