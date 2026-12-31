@@ -80,12 +80,7 @@ module ReVIEW
         raise ReVIEW::ConfigError, 'layout.erb is obsoleted. Please use layout.html.erb.'
       end
 
-      if File.exist?(layout_file)
-        if ENV['REVIEW_SAFE_MODE'].to_i & 4 > 0
-          warn %Q(user's layout is prohibited in safe mode. ignored.), location: location
-          layout_file = File.expand_path(htmlfilename, ReVIEW::Template::TEMPLATE_DIR)
-        end
-      else
+      unless File.exist?(layout_file)
         layout_file = File.expand_path(htmlfilename, ReVIEW::Template::TEMPLATE_DIR)
       end
       layout_file

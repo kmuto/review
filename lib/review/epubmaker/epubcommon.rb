@@ -359,11 +359,7 @@ module ReVIEW
       def call_hook(filename, *params)
         return if !filename.present? || !File.exist?(filename) || !FileTest.executable?(filename)
 
-        if ENV['REVIEW_SAFE_MODE'].to_i & 1 > 0
-          warn 'hook is prohibited in safe mode. ignored.'
-        else
-          system(filename, *params)
-        end
+        system(filename, *params)
       end
 
       def legacy_cover_and_title_file(loadfile, writefile)
