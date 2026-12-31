@@ -53,7 +53,9 @@ EOS
   end
 
   def test_headline_level1_without_chapter_number
-    @chapter.number = nil
+    @chapter = Book::Chapter.new(@book, nil, 'chap1', nil, StringIO.new)
+    location = Location.new(nil, nil)
+    @builder.bind(@compiler, @chapter, location)
     actual = compile_block("={test} this is test.\n")
     expected = <<-EOS
 \\chapter*{this is test.}
