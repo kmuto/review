@@ -131,6 +131,12 @@ module ReVIEW
       6 => 'subparagraph'
     }.freeze
 
+    def addcontentsline_toc(headline_name, caption)
+      puts '\ifdefined\phantomsection\phantomsection\fi'
+      puts "\\addcontentsline{toc}{#{headline_name}}{#{caption}}"
+    end
+    private :addcontentsline_toc
+
     def headline(level, label, caption)
       _, anchor = headline_prefix(level)
       headline_name = HEADLINE[level]
@@ -143,7 +149,7 @@ module ReVIEW
         end
       end
       prefix = ''
-      if level > @book.config['secnolevel'] || (@chapter.number.to_s.empty? && level > 1)
+      if level > @book.config['secnolevel'] || @chapter.number.to_s.empty?
         prefix = '*'
       end
       blank unless @output.pos == 0
@@ -151,7 +157,7 @@ module ReVIEW
       puts macro(headline_name + prefix, compile_inline(caption))
       @doc_status[:caption] = nil
       if prefix == '*' && level <= @book.config['toclevel'].to_i
-        puts "\\addcontentsline{toc}{#{headline_name}}{#{compile_inline(caption)}}"
+        addcontentsline_toc(headline_name, compile_inline(caption))
       end
       if level == 1
         puts macro('label', chapter_label)
@@ -168,7 +174,7 @@ module ReVIEW
       @doc_status[:caption] = true
       puts macro(HEADLINE[level] + '*', compile_inline(caption))
       @doc_status[:caption] = nil
-      puts macro('addcontentsline', 'toc', HEADLINE[level], compile_inline(caption))
+      addcontentsline_toc(HEADLINE[level], compile_inline(caption))
     end
 
     def nonum_end(level)
@@ -190,7 +196,7 @@ module ReVIEW
       else
         blank
       end
-      puts macro('addcontentsline', 'toc', HEADLINE[level], compile_inline(caption))
+      addcontentsline_toc(HEADLINE[level], compile_inline(caption))
       # FIXME: headings
     end
 
@@ -220,7 +226,7 @@ module ReVIEW
       @doc_status[:caption] = nil
 
       if level <= @book.config['toclevel'].to_i
-        puts "\\addcontentsline{toc}{#{HEADLINE[level]}}{#{compile_inline(caption)}}"
+        addcontentsline_toc(HEADLINE[level], compile_inline(caption))
       end
     end
 

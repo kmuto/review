@@ -395,6 +395,8 @@
   \def\reviewtableofcontents{%
 \setcounter{tocdepth}{\review@tocdepth}
 \pagestyle{headings}
+\ifdefined\phantomsection\phantomsection\fi
+\ifdefined\pdfbookmark\pdfbookmark[1]{\contentsname}{toc}\fi
 \tableofcontents
 }
 \fi
@@ -407,6 +409,9 @@
 
 \ifdefined\review@makeindex
   \def\reviewprintindex{%
+\clearpage
+\phantomsection
+\addcontentsline{toc}{chapter}{\indexname}
 \printindex
 }
 \fi
